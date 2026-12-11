@@ -1,0 +1,17 @@
+---
+- name: Try one broken setting
+  block:
+    - name: Use it
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: "{{ item.entry }}"
+      vars:
+        chkrootkit_calendar: "{{ item.calendar | default('') }}"
+        chkrootkit_alert_command: "{{ item.command | default('') }}"
+        chkrootkit_report_email: "{{ item.email | default('root') }}"
+        chkrootkit_ignore_name: "{{ item.name | default('x') }}"
+        chkrootkit_ignore_patterns: "{{ item.patterns | default([]) }}"
+  rescue:
+    - name: Note that it was refused
+      ansible.builtin.set_fact:
+        refused: "{{ refused | default(0) | int + 1 }}"

@@ -1,0 +1,40 @@
+---
+- name: Check whether chkrootkit is set up
+  ansible.builtin.stat:
+    path: /etc/chkrootkit/chkrootkit.ignore
+  register: chkrootkit_ignore_file
+  when: chkrootkit_enabled | bool
+
+- name: Write or remove the list of hidden output
+  when:
+    - chkrootkit_enabled | bool
+    - chkrootkit_ignore_file.stat.exists
+  block:
+    - name: Check the name and the patterns
+      ansible.builtin.assert:
+        that:
+          - chkrootkit_ignore_name is match('^[A-Za-z0-9_-]+$')
+          - chkrootkit_ignore_patterns | reject('match', '^\S.*$') | list | length == 0
+        fail_msg: >-
+          chkrootkit_ignore_name may hold only letters, digits, "_" and "-", and every item of
+          chkrootkit_ignore_patterns must be a pattern that does not start with a space; an empty
+          pattern would hide everything.
+        quiet: true
+
+    - name: Check that grep accepts the patterns
+      ansible.builtin.command:
+        argv: [grep, -E, -e, "{{ item }}", /dev/null]
+      register: chkrootkit_grep
+      changed_when: false
+      failed_when: chkrootkit_grep.rc > 1
+      loop: "{{ chkrootkit_ignore_patterns }}"
+
+    - name: Write the list
+      ansible.builtin.blockinfile:
+        path: /etc/chkrootkit/chkrootkit.ignore
+        marker: "# {mark} lwojcik.debian_chkrootkit {{ chkrootkit_ignore_name }}"
+        block: "{{ chkrootkit_ignore_patterns | join('\n') }}"
+        state: "{{ 'present' if chkrootkit_ignore_patterns | length > 0 else 'absent' }}"
+        owner: root
+        group: root
+        mode: "0644"

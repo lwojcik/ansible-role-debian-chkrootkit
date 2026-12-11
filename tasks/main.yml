@@ -1,0 +1,27 @@
+---
+- name: Set up chkrootkit
+  when: chkrootkit_enabled | bool
+  block:
+    - name: Gather the facts needed to check the system
+      ansible.builtin.setup:
+        gather_subset: [min]
+      when: ansible_facts.os_family is not defined
+
+    - name: Check that this is a Debian system
+      ansible.builtin.assert:
+        that: ansible_facts.os_family == 'Debian'
+        fail_msg: This role supports Debian only.
+        quiet: true
+
+    # Without recommended packages: they include a mail server.
+    - name: Install chkrootkit
+      ansible.builtin.apt:
+        name: chkrootkit
+        state: present
+        install_recommends: false
+
+    - name: Set the report of the scan
+      ansible.builtin.include_tasks: report.yml
+
+    - name: Set the schedule of the scan
+      ansible.builtin.include_tasks: schedule.yml

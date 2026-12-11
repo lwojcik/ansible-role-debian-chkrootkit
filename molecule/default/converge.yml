@@ -1,0 +1,23 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Update the package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Set up chkrootkit
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+
+    - name: Hide some output
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: ignore
+      vars:
+        chkrootkit_ignore_name: example
+        chkrootkit_ignore_patterns:
+          - "^Checking `amd'"
+          - "^Checking `basename'"

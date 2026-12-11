@@ -1,0 +1,47 @@
+---
+- name: Override the schedule
+  when: chkrootkit_calendar | length > 0
+  block:
+    # systemd would otherwise accept a timer that never runs.
+    - name: Check the schedule
+      ansible.builtin.command:
+        argv: [systemd-analyze, calendar, "{{ chkrootkit_calendar }}"]
+      changed_when: false
+
+    - name: Create the directory for the timer override
+      ansible.builtin.file:
+        path: /etc/systemd/system/chkrootkit.timer.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write the timer override
+      ansible.builtin.template:
+        src: schedule.conf.j2
+        dest: /etc/systemd/system/chkrootkit.timer.d/chkrootkit_schedule.conf
+        owner: root
+        group: root
+        mode: "0644"
+      register: chkrootkit_schedule_written
+
+- name: Remove the timer override when no schedule is set
+  ansible.builtin.file:
+    path: /etc/systemd/system/chkrootkit.timer.d/chkrootkit_schedule.conf
+    state: absent
+  register: chkrootkit_schedule_removed
+  when: chkrootkit_calendar | length == 0
+
+- name: Load the changed units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: >-
+    chkrootkit_tmp_written is changed or chkrootkit_tmp_removed is changed
+    or chkrootkit_schedule_written is changed or chkrootkit_schedule_removed is changed
+
+# Debian enables the timer when it installs the package; this keeps it so.
+- name: Run the scan on schedule
+  ansible.builtin.systemd_service:
+    name: chkrootkit.timer
+    enabled: true
+    state: "{{ 'restarted' if chkrootkit_schedule_written is changed or chkrootkit_schedule_removed is changed else 'started' }}"

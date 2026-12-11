@@ -1,0 +1,47 @@
+argument_specs:
+  main:
+    short_description: Install chkrootkit and set the schedule and the report of Debian's daily scan.
+    options:
+      chkrootkit_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true
+      chkrootkit_calendar:
+        type: str
+        description: When the scan runs, as a systemd calendar expression. Empty keeps Debian's schedule.
+        default: ""
+      chkrootkit_report_email:
+        type: str
+        description: Who gets the report. Empty sends no mail; the report stays in the journal.
+        default: root
+      chkrootkit_alert_command:
+        type: str
+        description: Command called like mail(1) with the report. Empty keeps Debian's mail(1).
+        default: ""
+      chkrootkit_private_tmp:
+        type: bool
+        description: true gives the scan its own /tmp, which mail commands that buffer messages need.
+        default: true
+  ignore:
+    short_description: Hide a named list of output lines. Does nothing if main has not run.
+    options:
+      chkrootkit_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true
+      chkrootkit_ignore_name:
+        type: str
+        description: Names the list in /etc/chkrootkit/chkrootkit.ignore; letters, digits, "_" and "-".
+        required: true
+      chkrootkit_ignore_patterns:
+        type: list
+        elements: str
+        description: Extended regular expressions; lines of output that match one are hidden. An empty list removes the list.
+        required: true
+  baseline:
+    short_description: Accept the current output as the expected one. Does nothing if main has not run.
+    options:
+      chkrootkit_enabled:
+        type: bool
+        description: false makes every entry point of this role do nothing.
+        default: true

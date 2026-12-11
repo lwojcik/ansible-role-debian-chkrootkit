@@ -1,0 +1,25 @@
+---
+- name: Check whether chkrootkit is set up
+  ansible.builtin.stat:
+    path: /usr/sbin/chkrootkit-daily
+  register: chkrootkit_daily
+  when: chkrootkit_enabled | bool
+
+- name: Accept the current output as the expected one
+  when:
+    - chkrootkit_enabled | bool
+    - chkrootkit_daily.stat.exists
+  block:
+    - name: Run the scan
+      ansible.builtin.systemd_service:
+        name: chkrootkit.service
+        state: started
+
+    - name: Keep its output as the expected one
+      ansible.builtin.copy:
+        src: /var/log/chkrootkit/log.today
+        dest: /var/log/chkrootkit/log.expected
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"

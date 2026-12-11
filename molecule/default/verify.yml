@@ -1,0 +1,154 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the state of Debian's timer
+      ansible.builtin.systemd_service:
+        name: chkrootkit.timer
+      register: timer
+
+    - name: Look for an override of the timer and of the mail command
+      ansible.builtin.command: grep -c lwojcik /etc/chkrootkit/chkrootkit.conf
+      register: conf_marker
+      changed_when: false
+      failed_when: false
+
+    - name: Assert that the timer is Debian's and the mail command is not replaced
+      ansible.builtin.assert:
+        that:
+          - timer.status.UnitFileState == 'enabled'
+          - "'*-*-* 00:00:00' in timer.status.TimersCalendar"
+          - conf_marker.stdout == '0'
+
+    - name: Read the settings
+      ansible.builtin.command: grep -E '^MAILTO=' /etc/chkrootkit/chkrootkit.conf
+      register: mailto
+      changed_when: false
+
+    - name: Assert that the report goes to root
+      ansible.builtin.assert:
+        that: mailto.stdout == 'MAILTO="root"'
+
+    - name: Install a notifier that records how it is called
+      ansible.builtin.copy:
+        dest: /usr/local/bin/notify-test
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          { echo "$*"; cat; } >>/var/log/notified
+
+    - name: Set a schedule and the notifier
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+      vars:
+        chkrootkit_calendar: "Mon *-*-* 04:00"
+        chkrootkit_alert_command: /usr/local/bin/notify-test
+
+    - name: Read the timer and the unit
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+      loop: [chkrootkit.timer, chkrootkit.service]
+      register: units
+
+    - name: Assert that the schedule and the private /tmp apply
+      ansible.builtin.assert:
+        that:
+          - "'Mon *-*-* 04:00' in units.results[0].status.TimersCalendar"
+          - units.results[0].status.ActiveState == 'active'
+          - units.results[1].status.PrivateTmp == 'yes'
+
+    - name: Run Debian's scan with nothing expected yet
+      ansible.builtin.systemd_service:
+        name: chkrootkit.service
+        state: started
+
+    - name: Read what the notifier got
+      ansible.builtin.command: cat /var/log/notified
+      register: first
+      changed_when: false
+
+    - name: Assert that the first report is the whole output, without the hidden lines
+      ansible.builtin.assert:
+        that:
+          - first.stdout is search("^-s \[chkrootkit\] alert for \S+ root")
+          - "'No file /var/log/chkrootkit/log.expected' in first.stdout"
+          - "'Checking `amd' not in first.stdout"
+          - "'Checking `basename' not in first.stdout"
+          - "'Checking `chfn' in first.stdout"
+
+    - name: Accept the output
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: baseline
+
+    - name: Run the scan again, with nothing new
+      ansible.builtin.shell: rm /var/log/notified && systemctl start chkrootkit.service && test ! -e /var/log/notified
+      changed_when: true
+
+    - name: Show a hidden line again
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: ignore
+      vars:
+        chkrootkit_ignore_name: example
+        chkrootkit_ignore_patterns: []
+
+    - name: Run the scan, which now differs from the expected output
+      ansible.builtin.systemd_service:
+        name: chkrootkit.service
+        state: started
+
+    - name: Read what the notifier got this time
+      ansible.builtin.command: cat /var/log/notified
+      register: changed
+      changed_when: false
+
+    - name: Assert that only the difference is reported
+      ansible.builtin.assert:
+        that:
+          - "'chkrootkit output was not as expected' in changed.stdout"
+          - "'+Checking `amd' in changed.stdout"
+          - "'+Checking `basename' in changed.stdout"
+          - "'+Checking `chfn' not in changed.stdout"
+
+    - name: Send no mail
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+      vars:
+        chkrootkit_report_email: ""
+        chkrootkit_private_tmp: false
+        chkrootkit_alert_command: /usr/local/bin/notify-test
+
+    - name: Run the scan again
+      ansible.builtin.shell: rm /var/log/notified && systemctl start chkrootkit.service && test ! -e /var/log/notified
+      changed_when: true
+
+    - name: Read the unit
+      ansible.builtin.systemd_service:
+        name: chkrootkit.service
+      register: unit
+
+    - name: Assert that the private /tmp is off
+      ansible.builtin.assert:
+        that: unit.status.PrivateTmp == 'no'
+
+    - name: Remove the settings again
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+
+    - name: Look for what the role added
+      ansible.builtin.shell: |
+        grep -c lwojcik /etc/chkrootkit/chkrootkit.conf /etc/chkrootkit/chkrootkit.ignore || true
+        ls /etc/systemd/system/chkrootkit.timer.d 2>/dev/null || true
+        grep '^MAILTO=' /etc/chkrootkit/chkrootkit.conf
+      register: removed
+      changed_when: false
+
+    - name: Assert that only the private /tmp and the recipient remain
+      ansible.builtin.assert:
+        that:
+          - "'conf:0' in removed.stdout"
+          - "'ignore:0' in removed.stdout"
+          - "'chkrootkit_schedule' not in removed.stdout"
+          - removed.stdout is search('MAILTO="root"')

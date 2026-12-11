@@ -1,0 +1,67 @@
+---
+- name: Check the recipient
+  ansible.builtin.assert:
+    that: chkrootkit_report_email is not search('[\\s"$`\\\\]')
+    fail_msg: chkrootkit_report_email must not contain spaces, quotes, "$", backticks or backslashes.
+    quiet: true
+
+# chkrootkit-daily sources this file, so it is a shell fragment.
+- name: Set who gets the report
+  ansible.builtin.lineinfile:
+    path: /etc/chkrootkit/chkrootkit.conf
+    regexp: '^#?MAILTO='
+    line: MAILTO="{{ chkrootkit_report_email }}"
+
+- name: Send the report with another command
+  when: chkrootkit_alert_command | length > 0
+  block:
+    - name: Look at the command
+      ansible.builtin.stat:
+        path: "{{ chkrootkit_alert_command }}"
+        follow: true
+      register: chkrootkit_alert
+
+    - name: Assert that the command can run
+      ansible.builtin.assert:
+        that:
+          - chkrootkit_alert.stat.exists
+          - chkrootkit_alert.stat.executable
+        fail_msg: chkrootkit_alert_command ({{ chkrootkit_alert_command }}) is not an executable file on this server.
+        quiet: true
+
+# chkrootkit-daily calls mail(1) by name, and a shell function wins over the program.
+- name: Write or remove the function that calls the command
+  ansible.builtin.blockinfile:
+    path: /etc/chkrootkit/chkrootkit.conf
+    marker: "# {mark} lwojcik.debian_chkrootkit"
+    block: |
+      mail() { {{ chkrootkit_alert_command | quote }} "$@"; }
+    state: "{{ 'present' if chkrootkit_alert_command | length > 0 else 'absent' }}"
+
+- name: Create the directory for the unit's override
+  ansible.builtin.file:
+    path: /etc/systemd/system/chkrootkit.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the private /tmp of the scan
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/chkrootkit.service.d/chkrootkit_private_tmp.conf
+    content: |
+      # Managed by Ansible
+      [Service]
+      PrivateTmp=true
+    owner: root
+    group: root
+    mode: "0644"
+  register: chkrootkit_tmp_written
+  when: chkrootkit_private_tmp | bool
+
+- name: Remove the private /tmp of the scan
+  ansible.builtin.file:
+    path: /etc/systemd/system/chkrootkit.service.d/chkrootkit_private_tmp.conf
+    state: absent
+  register: chkrootkit_tmp_removed
+  when: not chkrootkit_private_tmp | bool

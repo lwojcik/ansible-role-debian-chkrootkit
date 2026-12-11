@@ -1,0 +1,4 @@
+---
+skip_list:
+  # The variables are prefixed chkrootkit_, after the tool, not debian_chkrootkit_.
+  - var-naming[no-role-prefix]

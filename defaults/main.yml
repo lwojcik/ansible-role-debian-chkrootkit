@@ -1,0 +1,23 @@
+---
+# Debian already scans the system daily with chkrootkit (chkrootkit.timer) and mails the report when
+# it differs from the expected one. This role makes that work on a server with a minimal mail setup.
+# false makes every entry point do nothing.
+chkrootkit_enabled: true
+
+# When Debian's scan runs, as a systemd calendar expression. Empty keeps Debian's daily timer.
+chkrootkit_calendar: ""
+
+# Who gets the report. Empty sends no mail: the report stays in the journal.
+chkrootkit_report_email: root
+
+# A command that takes the report, called like mail(1), for example /usr/local/bin/notify. Empty
+# keeps Debian's mail(1).
+chkrootkit_alert_command: ""
+
+# true gives the scan its own /tmp. Debian's unit makes the file system read-only, which stops mail
+# commands such as msmtp that buffer the message in /tmp.
+chkrootkit_private_tmp: true
+
+# For the "ignore" entry point: output to hide. See the README.
+chkrootkit_ignore_name: ""
+chkrootkit_ignore_patterns: []
