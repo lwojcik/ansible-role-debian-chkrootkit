@@ -1,5 +1,7 @@
 # lwojcik.debian_chkrootkit
 
+[![CircleCI](https://dl.circleci.com/status-badge/img/circleci/V1dwBRtheV4cbV1fcyMadH/5tj7nBZKm5Hd3QB3ELXWao/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/circleci/V1dwBRtheV4cbV1fcyMadH/5tj7nBZKm5Hd3QB3ELXWao/tree/main)
+
 Debian already scans your system for rootkits every day with [chkrootkit](https://www.chkrootkit.org/) and mails you what changed. This role makes that work on a server with a minimal mail setup, and lets you choose the schedule, the recipient and the command that sends the report.
 
 Supported and tested: Debian 13 (trixie), ansible-core 2.21 or newer.
