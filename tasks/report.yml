@@ -12,6 +12,20 @@
     regexp: '^#?MAILTO='
     line: MAILTO="{{ chkrootkit_report_email }}"
 
+- name: Check the options
+  ansible.builtin.assert:
+    that: chkrootkit_run_daily_opts is not search('[\\n"$`\\\\]')
+    fail_msg: chkrootkit_run_daily_opts must not contain quotes, "$", backticks, backslashes or line breaks.
+    quiet: true
+
+# A later assignment wins in the shell fragment, and the block is written after Debian's own.
+- name: Write or remove the options of the scan
+  ansible.builtin.blockinfile:
+    path: /etc/chkrootkit/chkrootkit.conf
+    marker: "# {mark} lwojcik.debian_chkrootkit run_daily_opts"
+    block: RUN_DAILY_OPTS="{{ chkrootkit_run_daily_opts }}"
+    state: "{{ 'present' if chkrootkit_run_daily_opts | length > 0 else 'absent' }}"
+
 - name: Send the report with another command
   when: chkrootkit_alert_command | length > 0
   block:

@@ -133,6 +133,21 @@
       ansible.builtin.assert:
         that: unit.status.PrivateTmp == 'no'
 
+    - name: Set the options of the scan
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+      vars:
+        chkrootkit_run_daily_opts: -q
+
+    - name: Read the options
+      ansible.builtin.command: grep -E '^RUN_DAILY_OPTS=' /etc/chkrootkit/chkrootkit.conf
+      register: opts
+      changed_when: false
+
+    - name: Assert that the last assignment is the one set
+      ansible.builtin.assert:
+        that: opts.stdout_lines[-1] == 'RUN_DAILY_OPTS="-q"'
+
     - name: Remove the settings again
       ansible.builtin.include_role:
         name: lwojcik.debian_chkrootkit
