@@ -7,6 +7,10 @@ chkrootkit_enabled: true
 # When Debian's scan runs, as a systemd calendar expression. Empty keeps Debian's daily timer.
 chkrootkit_calendar: ""
 
+# Options for chkrootkit in Debian's daily scan, such as -q to log warnings only. Empty keeps
+# Debian's. Change them, then run the "baseline" entry point.
+chkrootkit_run_daily_opts: ""
+
 # Who gets the report. Empty sends no mail: the report stays in the journal.
 chkrootkit_report_email: root
 
