@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+### Features
+
+- Add chkrootkit_run_daily_opts for the options of the daily scan (#3)
+
 ## 0.1.0
 
 ### Features
