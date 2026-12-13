@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+### Fixes
+
+- Give the pattern loop its own variable name (#5)
+
 ## 0.2.0
 
 ### Features
