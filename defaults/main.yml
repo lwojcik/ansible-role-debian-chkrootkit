@@ -25,3 +25,5 @@ chkrootkit_private_tmp: true
 # For the "ignore" entry point: output to hide. See the README.
 chkrootkit_ignore_name: ""
 chkrootkit_ignore_patterns: []
+# Or several lists at once, each name with its patterns: {hosted: ["^Searching for .*"], old: []}.
+chkrootkit_ignores: {}

@@ -45,8 +45,17 @@ Run it with `become: true`. Run `baseline` once the server is set up, so that la
 | Entry point | What it does                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | `main`      | Installs chkrootkit, and sets the schedule and the report of Debian's daily scan.                    |
-| `ignore`    | Hides a named list of output lines. Other playbooks can add their own, next to what causes them.     |
+| `ignore`    | Hides named lists of output lines. Other playbooks can add their own, next to what causes them.      |
 | `baseline`  | Runs the scan and accepts its output as the expected one. Run it again after changing what is hidden. |
+
+To keep every list in one place, such as your group variables, give them all to one call with `chkrootkit_ignores`:
+
+```yaml
+chkrootkit_ignores:
+  hosted: ["^Searching for suspicious files and dirs"]
+  # An empty list removes a list that is no longer wanted.
+  old_app: []
+```
 
 ## Variables
 
@@ -58,8 +67,9 @@ Run it with `become: true`. Run `baseline` once the server is set up, so that la
 | `chkrootkit_report_email`    | `root`  | `main`   | Who gets the report. Empty sends no mail, and the report stays in the journal.                                                                                                                                |
 | `chkrootkit_alert_command`   | `""`    | `main`   | Command that gets the report instead of Debian's `mail`, such as `/usr/local/bin/notify`. Empty keeps `mail`.                                                                                                 |
 | `chkrootkit_private_tmp`     | `true`  | `main`   | Gives the scan its own `/tmp`. Debian's unit makes the file system read-only, which stops mail commands such as msmtp that buffer the message in `/tmp`. Set to `false` if yours does not need it.            |
-| `chkrootkit_ignore_name`     |         | `ignore` | Required. Names a list, so it can be replaced or removed later. Letters, digits, `_` and `-`.                                                                                                                 |
-| `chkrootkit_ignore_patterns` | `[]`    | `ignore` | Required. Extended regular expressions; lines of output that match one are hidden. `[]` removes the list.                                                                                                     |
+| `chkrootkit_ignore_name`     | `""`    | `ignore` | Names a list, so it can be replaced or removed later. Letters, digits, `_` and `-`.                                                                                                                           |
+| `chkrootkit_ignore_patterns` | `[]`    | `ignore` | Extended regular expressions; lines of output that match one are hidden. `[]` removes the list.                                                                                                               |
+| `chkrootkit_ignores`         | `{}`    | `ignore` | Several lists at once, each name with its patterns (see the example above). Give this, `chkrootkit_ignore_name`, or both.                                                                                     |
 
 ## Reports
 
