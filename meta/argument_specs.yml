@@ -27,7 +27,7 @@ argument_specs:
         description: true gives the scan its own /tmp, which mail commands that buffer messages need.
         default: true
   ignore:
-    short_description: Hide a named list of output lines. Does nothing if main has not run.
+    short_description: Hide named lists of output lines. Does nothing if main has not run.
     options:
       chkrootkit_enabled:
         type: bool
@@ -36,12 +36,18 @@ argument_specs:
       chkrootkit_ignore_name:
         type: str
         description: Names the list in /etc/chkrootkit/chkrootkit.ignore; letters, digits, "_" and "-".
-        required: true
+        default: ""
       chkrootkit_ignore_patterns:
         type: list
         elements: str
         description: Extended regular expressions; lines of output that match one are hidden. An empty list removes the list.
-        required: true
+        default: []
+      chkrootkit_ignores:
+        type: dict
+        description: >-
+          Several lists at once: each key names a list as chkrootkit_ignore_name does, and its value
+          is a list of patterns as in chkrootkit_ignore_patterns. Give this, chkrootkit_ignore_name, or both.
+        default: {}
   baseline:
     short_description: Accept the current output as the expected one. Does nothing if main has not run.
     options:

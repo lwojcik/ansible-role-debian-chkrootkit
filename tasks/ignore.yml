@@ -5,20 +5,28 @@
   register: chkrootkit_ignore_file
   when: chkrootkit_enabled | bool
 
-- name: Write or remove the list of hidden output
+# Every list in chkrootkit_ignores, and the one named by chkrootkit_ignore_name.
+- name: Write or remove the lists of hidden output
   when:
     - chkrootkit_enabled | bool
     - chkrootkit_ignore_file.stat.exists
+  vars:
+    chkrootkit_ignore_lists: >-
+      {{ chkrootkit_ignores | combine({chkrootkit_ignore_name: chkrootkit_ignore_patterns}
+      if chkrootkit_ignore_name | length > 0 else {}) }}
   block:
-    - name: Check the name and the patterns
+    - name: Check the names and the patterns
       ansible.builtin.assert:
         that:
-          - chkrootkit_ignore_name is match('^[A-Za-z0-9_-]+$')
-          - chkrootkit_ignore_patterns | reject('match', '^\S.*$') | list | length == 0
+          - chkrootkit_ignore_lists | length > 0
+          - chkrootkit_ignore_lists.keys() | reject('match', '^[A-Za-z0-9_-]+$') | list | length == 0
+          - chkrootkit_ignore_lists.values() | select('string') | list | length == 0
+          - chkrootkit_ignore_lists.values() | reject('iterable') | list | length == 0
+          - chkrootkit_ignore_lists.values() | flatten | reject('match', '^\S.*$') | list | length == 0
         fail_msg: >-
-          chkrootkit_ignore_name may hold only letters, digits, "_" and "-", and every item of
-          chkrootkit_ignore_patterns must be a pattern that does not start with a space; an empty
-          pattern would hide everything.
+          Give chkrootkit_ignores (a name for each list of patterns), or chkrootkit_ignore_name and
+          chkrootkit_ignore_patterns. Names may hold only letters, digits, "_" and "-", and every
+          pattern must not start with a space; an empty pattern would hide everything.
         quiet: true
 
     - name: Check that grep accepts the patterns
@@ -27,17 +35,21 @@
       register: chkrootkit_grep
       changed_when: false
       failed_when: chkrootkit_grep.rc > 1
-      loop: "{{ chkrootkit_ignore_patterns }}"
+      loop: "{{ chkrootkit_ignore_lists.values() | flatten }}"
       # The role may be included in a caller's loop, which already uses "item".
       loop_control:
         loop_var: chkrootkit_pattern
 
-    - name: Write the list
+    - name: Write or remove the lists
       ansible.builtin.blockinfile:
         path: /etc/chkrootkit/chkrootkit.ignore
-        marker: "# {mark} lwojcik.debian_chkrootkit {{ chkrootkit_ignore_name }}"
-        block: "{{ chkrootkit_ignore_patterns | join('\n') }}"
-        state: "{{ 'present' if chkrootkit_ignore_patterns | length > 0 else 'absent' }}"
+        marker: "# {mark} lwojcik.debian_chkrootkit {{ chkrootkit_ignore_list.key }}"
+        block: "{{ chkrootkit_ignore_list.value | join('\n') }}"
+        state: "{{ 'present' if chkrootkit_ignore_list.value | length > 0 else 'absent' }}"
         owner: root
         group: root
         mode: "0644"
+      loop: "{{ chkrootkit_ignore_lists | dict2items }}"
+      loop_control:
+        loop_var: chkrootkit_ignore_list
+        label: "{{ chkrootkit_ignore_list.key }}"

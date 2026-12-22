@@ -14,7 +14,9 @@
         - {entry: ignore, patterns: ["("]}
         - {entry: ignore, patterns: [""]}
         - {entry: ignore, name: "bad name", patterns: [x]}
+        - {entry: ignore, name: ""}
+        - {entry: ignore, name: "", ignores: {y: ["("]}}
 
-    - name: Assert that all six were refused
+    - name: Assert that all eight were refused
       ansible.builtin.assert:
-        that: refused | default(0) | int == 6
+        that: refused | default(0) | int == 8

@@ -167,3 +167,33 @@
           - "'ignore:0' in removed.stdout"
           - "'chkrootkit_schedule' not in removed.stdout"
           - removed.stdout is search('MAILTO="root"')
+
+    - name: Write two lists through chkrootkit_ignores
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: ignore
+      vars:
+        chkrootkit_ignores:
+          from_dict: ["^Checking `amd'"]
+          other: ["^Checking `basename'"]
+
+    - name: Remove one of them through chkrootkit_ignores
+      ansible.builtin.include_role:
+        name: lwojcik.debian_chkrootkit
+        tasks_from: ignore
+      vars:
+        chkrootkit_ignores:
+          other: []
+
+    - name: Read the hidden output
+      ansible.builtin.command: cat /etc/chkrootkit/chkrootkit.ignore
+      register: ignore_file
+      changed_when: false
+
+    - name: Assert that chkrootkit_ignores writes and removes lists
+      ansible.builtin.assert:
+        that:
+          - "'# BEGIN lwojcik.debian_chkrootkit from_dict' in ignore_file.stdout"
+          - "\"^Checking `amd'\" in ignore_file.stdout"
+          - "'lwojcik.debian_chkrootkit other' not in ignore_file.stdout"
+          - "\"^Checking `basename'\" not in ignore_file.stdout"
