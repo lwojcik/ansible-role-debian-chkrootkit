@@ -13,7 +13,7 @@ In `requirements.yml`:
 ```yaml
 roles:
   - name: lwojcik.debian_chkrootkit
-    version: v0.2.1
+    version: v0.3.0
 ```
 
 Then `ansible-galaxy install -r requirements.yml`.

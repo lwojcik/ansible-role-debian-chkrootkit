@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+### Features
+
+- `ignore`: Write several named lists from one dictionary (#8)
+
 ## 0.2.1
 
 ### Fixes
